@@ -30,6 +30,7 @@ public class SpritesInternalLayer extends DefaultLayer implements InteractiveLay
     private Map<Integer, List<Sprite>> spritesByTile;
 
     public SpritesInternalLayer(Sprite[] spritesArr, Scene scene) {
+        setLayer(SKY_LAYER);
         setScene(scene);
         this.spritesArr = spritesArr;
         this.spritesSet = new HashSet<Sprite>(Arrays.asList(spritesArr));
@@ -122,20 +123,20 @@ public class SpritesInternalLayer extends DefaultLayer implements InteractiveLay
     }
 
     private Sprite findSprite(MouseEvent e) {
-        //if(is)
-//            ModelPoint p = getView().toModel(e.getPoint());
+        // Sprite art can extend above its model tile. Hit test the visible shape first.
+        for (int i = spritesArr.length - 1; i >= 0; i--) {
+            Sprite sprite = spritesArr[i];
+            if (!sprite.isSelectable()) continue;
+            if (getScene().getSpriteView(sprite).getShape(sprite, getScene()).contains(e.getPoint())) {
+                return sprite;
+            }
+        }
         Collection<Sprite> allPossible = getScene().findSprites(new ViewPoint(e.getPoint()));
         allPossible.retainAll(spritesSet);
-        int found = allPossible.size();
-        if (found > 0) {
-            Sprite[] ok = allPossible.toArray(new Sprite[found]);
-            if (ok.length == 1) {
-                return ok[0];
-            }
-            Arrays.sort(ok, SpriteDrawingComparator.INSTANCE);
-            return ok[ok.length - 1];
-        } else {
-            return null;
-        }
+        allPossible.removeIf(sprite -> !sprite.isSelectable());
+        if (allPossible.isEmpty()) return null;
+        Sprite[] found = allPossible.toArray(new Sprite[0]);
+        Arrays.sort(found, SpriteDrawingComparator.INSTANCE);
+        return found[found.length - 1];
     }
 }

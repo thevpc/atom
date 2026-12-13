@@ -97,15 +97,18 @@ public class SceneMouseEvent {
     }
 
     public boolean isLeftMouseButton() {
-        return ((getModifiers() & InputEvent.BUTTON1_MASK) != 0);
+        return button == java.awt.event.MouseEvent.BUTTON1
+                || (getModifiers() & InputEvent.BUTTON1_MASK) != 0;
     }
 
     public boolean isMiddleMouseButton() {
-        return ((getModifiers() & InputEvent.BUTTON2_MASK) == InputEvent.BUTTON2_MASK);
+        return button == java.awt.event.MouseEvent.BUTTON2
+                || (getModifiers() & InputEvent.BUTTON2_MASK) != 0;
     }
 
     public boolean isRightMouseButton() {
-        return ((getModifiers() & InputEvent.BUTTON3_MASK) == InputEvent.BUTTON3_MASK);
+        return button == java.awt.event.MouseEvent.BUTTON3
+                || (getModifiers() & InputEvent.BUTTON3_MASK) != 0;
     }
 
     /**

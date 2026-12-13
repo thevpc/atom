@@ -7,6 +7,7 @@ package net.thevpc.gaming.atom.model.animations;
 import net.thevpc.gaming.atom.model.ModelPoint;
 import net.thevpc.gaming.atom.model.ModelDimension;
 import net.thevpc.gaming.atom.presentation.layers.Layer;
+import net.thevpc.gaming.atom.engine.maintasks.SuicideSpriteMainTask;
 
 /**
  * @author Taha Ben Salah (taha.bensalah@gmail.com)
@@ -21,7 +22,7 @@ public class LocationIndicator extends Animation {
         setLife(lifeTime);
         setMaxLife(lifeTime);
         setPlayerId(playerId);
-//        setTask(new SuicideSpriteMainTask());
+        setMainTask(new SuicideSpriteMainTask());
         setLayer(Layer.BACKGROUND_DECORATION_LAYER);
     }
 }

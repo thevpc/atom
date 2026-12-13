@@ -9,6 +9,7 @@ import net.thevpc.gaming.atom.model.Orientation;
 import net.thevpc.gaming.atom.model.armors.LevelSpriteArmor;
 import net.thevpc.gaming.atom.model.weapons.gun.GunWeapon;
 import net.thevpc.gaming.atom.examples.soussecraft.main.business.tasks.BuildNewAtomiumMainTask;
+import net.thevpc.gaming.atom.examples.soussecraft.main.business.tasks.BuildCommandCenterMainTask;
 import net.thevpc.gaming.atom.examples.soussecraft.main.model.resources.Minerals;
 import net.thevpc.gaming.atom.examples.soussecraft.main.model.resources.Woods;
 
@@ -38,7 +39,7 @@ public class Worker extends Unit implements ResourceCarrier {
                 GunWeapon.RECHARGE_ASAP, // TIME TO RECHARGE WHEN NO MORE BULLETS REMAIN
                 10 // TIME BETWEEN TWO FIRES
                 ));
-        setSpeed(0.125);
+        setSpeed(0.35);
         setSight(6);
         //setWeapons(new KnifeWeapon(0,1, 40));
         resources = new DefaultResourceRepository();
@@ -47,7 +48,15 @@ public class Worker extends Unit implements ResourceCarrier {
     }
 
     public void buildNewAtomium() {
-        setMainTask(new BuildNewAtomiumMainTask(15));
+        BuildNewAtomiumMainTask task = new BuildNewAtomiumMainTask(15);
+        task.setSprite(this);
+        setMainTask(task);
+    }
+
+    public void buildCommandCenter() {
+        BuildCommandCenterMainTask task = new BuildCommandCenterMainTask();
+        task.setSprite(this);
+        setMainTask(task);
     }
 
     public ResourceRepository getResources() {

@@ -51,7 +51,11 @@ public class CommandCenter extends Structure implements ResourceCarrier {
             if (productionCounter <= 0) {
                 Worker w = new Worker();
                 w.setPlayerId(getPlayerId());
-                w.setLocation(new ModelPoint(100, 100));
+                w.setLocation(new ModelPoint(
+                        Math.min(sceneEngine.getModel().getSize().getWidth() - w.getWidth(),
+                                getLocation().getX() + getWidth() + 1),
+                        Math.min(sceneEngine.getModel().getSize().getHeight() - w.getHeight(),
+                                getLocation().getY() + getHeight() / 2)));
                 sceneEngine.addSprite(w);
                 productionCounter = 100;
                 workersToProduct--;

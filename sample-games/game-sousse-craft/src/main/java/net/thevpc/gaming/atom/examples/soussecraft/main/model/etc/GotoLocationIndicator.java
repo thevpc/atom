@@ -14,7 +14,7 @@ import net.thevpc.gaming.atom.model.animations.LocationIndicator;
 public class GotoLocationIndicator extends LocationIndicator {
 
     public GotoLocationIndicator(int playerId, ModelPoint position) {
-        super(playerId, position, 20);
+        super(playerId, position, 45);
     }
     
 }

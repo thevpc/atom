@@ -4,7 +4,6 @@
  */
 package net.thevpc.gaming.atom.examples.soussecraft.main.business;
 
-import net.thevpc.gaming.atom.annotations.AtomScene;
 import net.thevpc.gaming.atom.annotations.AtomSceneEngine;
 import net.thevpc.gaming.atom.model.ModelPoint;
 import net.thevpc.gaming.atom.model.Tile;
@@ -18,15 +17,19 @@ import net.thevpc.gaming.atom.examples.soussecraft.main.model.GamePhase;
  * @author Taha Ben Salah
  */
 @AtomSceneEngine(id = "mainClient")
-@AtomScene(id = "mainClient")
 public class MainEngineClient extends MainEngine {
 
+    public static final String CONTROL_PLAYER_ID = MainEngineClient.class.getName() + ".controlPlayerId";
     private DALClient dal;
     public MainEngineClient() {
         dal = new DALClient(new DALClientListener() {
 
-            public void playerConnected(int playerId) {
-//                model.setControlPlayer(playerId);
+            public void playerConnected(final int playerId) {
+                invokeLater(new Runnable() {
+                    public void run() {
+                        getGameEngine().getProperties().setProperty(CONTROL_PLAYER_ID, playerId);
+                    }
+                });
             }
 
             public void gameStarted(final ModelUpdater updater) {

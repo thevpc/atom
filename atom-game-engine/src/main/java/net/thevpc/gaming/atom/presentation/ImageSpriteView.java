@@ -106,6 +106,9 @@ public class ImageSpriteView extends DefaultSpriteView {
 
         ViewBox rb = new ViewBox(context.getSpriteBounds());
 
+        if (rb.getWidth() <= 0 || rb.getHeight() <= 0) {
+            return;
+        }
         Image image = getImage(sprite, view, rb.getWidth(), rb.getHeight());
 
         //AGEDebug.DRAW_IMAGE_DRAW_COUNT++;

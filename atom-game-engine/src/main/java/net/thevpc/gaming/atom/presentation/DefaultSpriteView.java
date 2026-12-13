@@ -49,6 +49,10 @@ public abstract class DefaultSpriteView implements SpriteView {
         return constraints;
     }
 
+    public void setIsometric(boolean isometric) {
+        getConstraints().setIsometric(isometric);
+    }
+
     public void setSceneLayoutType(SceneLayoutType sceneLayoutType) {
         getConstraints().setSceneLayoutType(sceneLayoutType);
     }

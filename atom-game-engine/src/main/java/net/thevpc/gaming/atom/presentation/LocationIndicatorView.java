@@ -1,22 +1,23 @@
 package net.thevpc.gaming.atom.presentation;
 
-import net.thevpc.gaming.atom.model.SceneModel;
-import net.thevpc.gaming.atom.model.ViewPoint;
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Composite;
+import java.awt.Graphics2D;
+import java.awt.Stroke;
+import java.awt.BasicStroke;
+import java.awt.Shape;
+import java.awt.geom.Ellipse2D;
 import net.thevpc.gaming.atom.model.Sprite;
+import net.thevpc.gaming.atom.model.ViewBox;
 
-import java.awt.*;
-
-/**
- * @author Taha Ben Salah (taha.bensalah@gmail.com)
- * @creationtime 10 dec. 2006 23:19:21
- */
+/** Expanding, fading destination marker anchored to its projected map tile. */
 public class LocationIndicatorView extends DefaultSpriteView {
-    private Color color;
+    private final Color color;
 
     public LocationIndicatorView() {
         this(Color.ORANGE);
     }
-
 
     public LocationIndicatorView(Color color) {
         this.color = color;
@@ -25,44 +26,31 @@ public class LocationIndicatorView extends DefaultSpriteView {
     @Override
     public void draw(SpriteDrawingContext context) {
         Sprite sprite = context.getSprite();
-        Scene scene = context.getScene();
-        ViewPoint position = getLocation(sprite, scene);
         Graphics2D graphics = context.getGraphics();
-        SceneModel m = scene.getModel();
-
-        int tw = m.getTileSize().getWidth();
-        int th = m.getTileSize().getHeight();
-        int swidth = (int) (sprite.getWidth() * tw);
-        int sheight = (int) (sprite.getHeight() * th);
-        double cl = sprite.getLife();
-        double ml = sprite.getMaxLife();
-
-
-        int dw = (int) (swidth * cl / ml);
-        int dh = (int) (sheight * cl / ml);
-//        AffineTransform transform = graphics.getTransform();
-
-        int cx = position.getX();
-        int cy = position.getY();
-
-        int ow = dw;
-        int oh = dh;
-        int ox = cx - ow / 2;
-        int oy = cy - oh / 2;
-//        graphics.setTransform(AffineTransform.getRotateInstance(Math.PI/4, ox+ow/2, oy+oh/2));
-        Stroke stroke = graphics.getStroke();
-        graphics.setStroke(new BasicStroke(3));
+        ViewBox tile = context.getScene().getLayoutBox(sprite);
+        double remaining = Math.max(0, Math.min(1, sprite.getLife() / sprite.getMaxLife()));
+        int diameter = (int) (12 + (1 - remaining) * 24);
+        int centerX = (int) tile.getCenterX();
+        int centerY = tile.getY() + tile.getHeight() / 2;
+        Composite oldComposite = graphics.getComposite();
+        Stroke oldStroke = graphics.getStroke();
+        Color oldColor = graphics.getColor();
+        graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
+                (float) Math.max(0.05, remaining)));
+        graphics.setStroke(new BasicStroke(2.5f));
         graphics.setColor(color);
-        graphics.drawOval(ox, oy, ow, oh);
-//        graphics.draw(view.getView(sprite).getShape(sprite, view));
-        graphics.setStroke(stroke);
-
-//        graphics.drawOval(ox, oy, 1, 1);
-//        graphics.setTransform(transform);
-
+        graphics.drawOval(centerX - diameter / 2, centerY - diameter / 4,
+                diameter, diameter / 2);
+        graphics.fillOval(centerX - 2, centerY - 2, 4, 4);
+        graphics.setComposite(oldComposite);
+        graphics.setStroke(oldStroke);
+        graphics.setColor(oldColor);
     }
 
-    public Shape getShape(Sprite sprite, Scene view) {
-        return view.toViewBox(sprite).toRectangle();
+    @Override
+    public Shape getShape(Sprite sprite, Scene scene) {
+        ViewBox tile = scene.getLayoutBox(sprite);
+        return new Ellipse2D.Double(tile.getCenterX() - 18,
+                tile.getY() + tile.getHeight() / 2.0 - 9, 36, 18);
     }
 }

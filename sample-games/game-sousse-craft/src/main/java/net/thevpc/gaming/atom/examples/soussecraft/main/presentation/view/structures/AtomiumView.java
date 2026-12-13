@@ -12,7 +12,7 @@ import net.thevpc.gaming.atom.examples.soussecraft.main.presentation.view.etc.De
 public class AtomiumView extends DefaultDashboardSpriteView {
 
     public AtomiumView() {
-        super(1, 4, "Atomium.png");
+        super(4, 1, "Atomium.png");
         setImageSelector(
                 new SpriteViewImageSelector() {
                     @Override

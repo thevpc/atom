@@ -11,7 +11,7 @@ public class CommandCenterView extends DefaultDashboardSpriteView {
 
     public CommandCenterView() {
         ///net/thevpc/gaming/atom/examples/soussecraft/structures/
-        super(1,4, "CommandCenter.png");
+        super(4,1, "CommandCenter.png");
         setMargin(new ViewPoint(0,60));
         setImageSelector((sprite, scene, frame, imagesCount) -> sprite.getPlayerId()-1);
     }

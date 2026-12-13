@@ -404,18 +404,11 @@ public class DefaultBoardTextureExtension extends DefaultSceneExtension {
 
         @Override
         protected SceneMouseEvent createSceneMouseEvent(MouseEvent e) {
-            ViewPoint vp2 = null;
-            //if (isIsometric()) {
-            vp2 = getScene().toIsometricViewPoint(new ViewPoint(e.getX(), e.getY()));
-            e = new MouseEvent((Component) e.getSource(), e.getID(), e.getWhen(), e.getModifiers(), vp2.getX(), vp2.getY(), e.getClickCount(), e.isPopupTrigger(), e.getButton());
-//        } else {
-//            vp2 = new ViewPoint(e.getPoint());
-//        }
-            Tile tile = getScene().findTile(vp2);
-            if (tile != null) {
-                return toSceneMouseEvent(e, tile);
-            }
-            return null;
+            // Use the inverse projection only for hit testing. toSceneMouseEvent
+            // converts the original screen coordinates to model coordinates itself.
+            ViewPoint modelView = getScene().toIsometricViewPoint(new ViewPoint(e.getX(), e.getY()));
+            Tile tile = getScene().findTile(modelView);
+            return tile == null ? null : toSceneMouseEvent(e, tile);
         }
     }
 

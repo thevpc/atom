@@ -271,7 +271,7 @@ public class DalModel implements Serializable {
         @Override
         public void updateFrom(Minerals sprite) {
             super.updateFrom(sprite);
-            quantity=sprite.getResources().getResource(Woods.class);
+            quantity=sprite.getResources().getResource(Minerals.class);
         }
         
     }

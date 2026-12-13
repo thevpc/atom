@@ -143,9 +143,9 @@ public abstract class DefaultLayer implements Layer {
         ViewBox rect = s.getCamera().getViewBounds();
         int viewX = e.getX();
         int viewY = e.getY();
-        SceneModel sceneModel = s.getModel();
-        double modelX = (viewX + rect.getX()) / sceneModel.getTileSize().getWidth();
-        double modelY = (viewY + rect.getY()) / sceneModel.getTileSize().getHeight();
+        ModelPoint modelPoint = s.toModelPoint(s.toIsometricViewPoint(new ViewPoint(viewX, viewY)));
+        double modelX = modelPoint.getX();
+        double modelY = modelPoint.getY();
         double modelZ = 0;
         int playerId = s.getEventPlayer(new ModelPoint(modelX, modelY, modelZ), new ViewPoint(viewX, viewY), e.getClickCount(), e.getButton(), e.getModifiers());
         return new SceneMouseEvent(

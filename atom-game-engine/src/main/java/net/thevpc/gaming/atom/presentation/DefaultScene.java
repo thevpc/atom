@@ -61,6 +61,15 @@ public class DefaultScene implements Scene {
     private AffineTransform screenAffineTransform;
     private AffineTransform boardAffineTransform;
     private BufferedImage frameImage;
+    private boolean staticBoardCacheEnabled;
+    private BufferedImage staticBoardFrame;
+    private String staticBoardKey;
+
+    public void setStaticBoardCacheEnabled(boolean enabled) {
+        staticBoardCacheEnabled = enabled;
+        staticBoardFrame = null;
+        staticBoardKey = null;
+    }
     private NativeInputListener nativeInputListener = new NativeInputListener();
     private SceneComponentPainter component = new SceneComponentPainter();
     private FrameBuilder frameBuilder = new FrameBuilder();
@@ -343,7 +352,7 @@ public class DefaultScene implements Scene {
         this.backgroundLayers = backgroundLayersList.toArray(new BoardLayer[backgroundLayersList.size()]);
         this.skyLayers = skyLayersList.toArray(new BoardLayer[skyLayersList.size()]);
         this.frontScreenLayers = afterMapLayersList.toArray(new Layer[afterMapLayersList.size()]);
-        this.interactiveLayers = interactiveLayersList.toArray(new InteractiveLayer[afterMapLayersList.size()]);
+        this.interactiveLayers = interactiveLayersList.toArray(new InteractiveLayer[interactiveLayersList.size()]);
     }
 
     protected void update() {
@@ -384,17 +393,34 @@ public class DefaultScene implements Scene {
         g2d.setTransform(boardTransform);
 
         if (isIsometric()) {
-            BoardLayerDrawingContext elayerDrawingContext = new BoardLayerDrawingContext(g2d, this, screenTransform, boardTransform);
-            for (BoardLayer layer : backgroundLayers) {
-                layer.initDrawTiles(elayerDrawingContext);
-            }
-            List<Tile> screenTilesList = findDisplayTiles();
-            Tile[] screenTilesArr = screenTilesList.toArray(new Tile[screenTilesList.size()]);
-            Arrays.sort(screenTilesArr, TileDrawingComparator.INSTANCE);
-            for (Tile tile : screenTilesArr) {
-                elayerDrawingContext.setTile(tile);
+            ViewBox cameraBox = getCamera().getViewBounds();
+            String boardKey = cameraBox.getX() + ":" + cameraBox.getY() + ":" + cameraBox.getZ()
+                    + ":" + cameraBox.getWidth() + ":" + cameraBox.getHeight()
+                    + ":" + vp.getWidth() + ":" + vp.getHeight();
+            if (staticBoardCacheEnabled && staticBoardFrame != null && boardKey.equals(staticBoardKey)) {
+                g2d.setTransform(new AffineTransform());
+                g2d.drawImage(staticBoardFrame, 0, 0, null);
+                g2d.setTransform(boardTransform);
+            } else {
+                BoardLayerDrawingContext elayerDrawingContext = new BoardLayerDrawingContext(g2d, this, screenTransform, boardTransform);
                 for (BoardLayer layer : backgroundLayers) {
-                    layer.drawTile(elayerDrawingContext);
+                    layer.initDrawTiles(elayerDrawingContext);
+                }
+                List<Tile> screenTilesList = findDisplayTiles();
+                Tile[] screenTilesArr = screenTilesList.toArray(new Tile[screenTilesList.size()]);
+                Arrays.sort(screenTilesArr, TileDrawingComparator.INSTANCE);
+                for (Tile tile : screenTilesArr) {
+                    elayerDrawingContext.setTile(tile);
+                    for (BoardLayer layer : backgroundLayers) {
+                        layer.drawTile(elayerDrawingContext);
+                    }
+                }
+                if (staticBoardCacheEnabled) {
+                    staticBoardFrame = new BufferedImage(vp.getWidth(), vp.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D cacheGraphics = staticBoardFrame.createGraphics();
+                    cacheGraphics.drawImage(_frameImage, 0, 0, null);
+                    cacheGraphics.dispose();
+                    staticBoardKey = boardKey;
                 }
             }
             for (Layer layer : skyLayers) {
@@ -1842,11 +1868,11 @@ public class DefaultScene implements Scene {
         }
 
         public void mousePressed(MouseEvent e) {
-            processMouseEvent(e, MouseEventType.MOUSE_MOVED);
+            processMouseEvent(e, MouseEventType.MOUSE_PRESSED);
         }
 
         public void mouseReleased(MouseEvent e) {
-            processMouseEvent(e, MouseEventType.MOUSE_PRESSED);
+            processMouseEvent(e, MouseEventType.MOUSE_RELEASED);
         }
 
         public void mouseEntered(MouseEvent e) {

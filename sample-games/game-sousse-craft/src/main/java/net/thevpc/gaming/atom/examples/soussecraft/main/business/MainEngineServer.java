@@ -4,7 +4,6 @@
  */
 package net.thevpc.gaming.atom.examples.soussecraft.main.business;
 
-import net.thevpc.gaming.atom.annotations.AtomScene;
 import net.thevpc.gaming.atom.annotations.AtomSceneEngine;
 import net.thevpc.gaming.atom.engine.SpriteMainTask;
 import net.thevpc.gaming.atom.engine.maintasks.AttackSpriteMainTask;
@@ -35,14 +34,19 @@ import net.thevpc.gaming.atom.examples.soussecraft.main.model.units.Worker;
  * @author Taha Ben Salah
  */
 @AtomSceneEngine(id = "mainServer")
-@AtomScene(id = "mainServer")
 public class MainEngineServer extends MainEngine {
 
-    private DALServer dal;
+    private final DALServer dal;
+    private final boolean networked;
     private ModelTracker modelTracker=new ModelTracker();
 
     public MainEngineServer() {
-        dal = new DALServer(new DALServerListener() {
+        this(true);
+    }
+
+    protected MainEngineServer(boolean networked) {
+        this.networked = networked;
+        dal = networked ? new DALServer(new DALServerListener() {
 
             public int clientConnected() {
                 int playersCount = getPlayers().size();
@@ -71,18 +75,18 @@ public class MainEngineServer extends MainEngine {
             public void moveSelectionToTile(int playerId, ModelPoint point, Integer tileId) {
                 MainEngineServer.this.moveSelectionToTile(playerId, point, tileId);
             }
-        });
+        }) : null;
     }
 
 
     public void startGame() {
         modelTracker.install(this);
-        if (getPlayers().size() < 2) {
+        if (getPlayers().size() < (networked ? 2 : 1)) {
             throw new IllegalArgumentException("Too few players");
         }
         prepareGameModel();
         setGamePhase(GamePhase.STARTED);
-        dal.gameStarted(this,modelTracker);
+        if (networked) dal.gameStarted(this,modelTracker);
     }
 
     @Override
@@ -93,29 +97,31 @@ public class MainEngineServer extends MainEngine {
     @Override
     protected void modelUpdated() {
         if (getGamePhase() == GamePhase.STARTED) {
-            dal.modelChanged(this,modelTracker);
+            if (networked) dal.modelChanged(this,modelTracker);
         }
     }
 
     private void prepareGameModel() {
-        addSprite(new Minerals(2000, 12, 20));
-        addSprite(new Woods(2000, 16, 20));
+        addSprite(new Minerals(2000, 26, 28));
+        addSprite(new Woods(2000, 22, 32));
+        addSprite(new Minerals(2000, 65, 48));
+        addSprite(new Woods(2000, 60, 44));
         for (Player player : getPlayers()) {
             switch (player.getId()) {
                 case 1: {
-                    prepareModelPlayer(1, new Placer(0, 0, 1, 1));
+                    prepareModelPlayer(player.getId(), new Placer(5, 5, 1, 1));
                     break;
                 }
                 case 2: {
-                    prepareModelPlayer(2, new Placer(80, 0, -1, 1));
+                    prepareModelPlayer(player.getId(), new Placer(75, 5, -1, 1));
                     break;
                 }
                 case 3: {
-                    prepareModelPlayer(1, new Placer(0, 0, 1, -1));
+                    prepareModelPlayer(player.getId(), new Placer(5, 75, 1, -1));
                     break;
                 }
                 case 4: {
-                    prepareModelPlayer(2, new Placer(80, 0, -1, -1));
+                    prepareModelPlayer(player.getId(), new Placer(75, 75, -1, -1));
                     break;
                 }
             }
@@ -128,13 +134,16 @@ public class MainEngineServer extends MainEngine {
         StrategySceneExtension extension = getExtension(StrategySceneExtension.class);
         player.getResources().setMaxResource(1000, extension.getResourceTypes());
 
-        addSprite(placer, playerId, new CommandCenter(), 0, 14);
+        // The first player starts with a builder; the command center is constructed in game.
+        if (networked && playerId != 1) {
+            addSprite(placer, playerId, new CommandCenter(), 14, 14);
+        }
         //addSprite(placer, player, new Atomimum(),10,0);
 //        addSprite(placer, player, new Ship(),9,8);
 //        addSprite(placer, player, new Ship(),15,8);
         for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 2; j++) {
-                addSprite(placer, playerId, new Worker(), 20 + i * 2, 10 + (int) (j * 1.5));
+                addSprite(placer, playerId, new Worker(), 17 + i * 2, 12 + j * 2);
             }
 
         }
@@ -186,13 +195,42 @@ public class MainEngineServer extends MainEngine {
 
     @Override
     protected void sceneActivated() {
-        dal.start();
-        int player = getModel().addPlayer(new StrategyGamePlayer("server"));
-        //gameModel.setControlPlayer(player);
+        if (networked) dal.start();
+        getModel().addPlayer(new StrategyGamePlayer(networked ? "Host" : "Local Player"));
+        if (!networked) startGame();
     }
 
     public void selectTile(int playerId, ModelPoint point, int idTile) {
-        getModel().getPlayer(playerId).getSelection().clear();
+        SpriteSelection selection = getModel().getPlayer(playerId).getSelection();
+        boolean building = false;
+        for (Sprite sprite : selection.getSelectedSprites()) {
+            if (sprite instanceof Worker && sprite.getMainTask() instanceof BuildMainTask) {
+                ((BuildMainTask) sprite.getMainTask()).setLocation(point);
+                building = true;
+            }
+        }
+        if (!building) selection.clear();
+    }
+
+    public boolean isPlacingCommandCenter(int playerId) {
+        Player player = getPlayer(playerId);
+        if (player == null) return false;
+        for (Sprite sprite : player.getSelection().getSelectedSprites()) {
+            if (sprite instanceof Worker && sprite.getMainTask() instanceof BuildMainTask
+                    && !((BuildMainTask) sprite.getMainTask()).canBuild()) return true;
+        }
+        return false;
+    }
+
+    public void buildCommandCenter(int playerId) {
+        Player player = getPlayer(playerId);
+        if (player == null) return;
+        for (Sprite sprite : player.getSelection().getSelectedSprites()) {
+            if (sprite instanceof Worker && sprite.isOwnedByPlayer(playerId)) {
+                ((Worker) sprite).buildCommandCenter();
+                break;
+            }
+        }
     }
 
     public void selectSprite(int playerId, ModelPoint point, Integer spriteId, boolean appendSelection) {
@@ -241,6 +279,7 @@ public class MainEngineServer extends MainEngine {
             if (sprite instanceof Resource) {
                 addSprite(new GatherLocationIndicator(playerId, point));
                 CommandCenter commandCenter = findCommandCenter(playerId);
+                if (commandCenter == null) return;
                 for (Sprite sprite2 : selection.getSelectedSprites()) {
                     if (sprite2.isOwnedByPlayer(playerId)) {
                         sprite2.setMainTask(new GatherResourceSpriteMainTask(commandCenter.getId(), sprite.getId()));
@@ -265,7 +304,7 @@ public class MainEngineServer extends MainEngine {
 //                }
             return;
         }
-
+        moveSelectionToTile(playerId, point, null);
     }
 
     public void moveSelectionToTile(int playerId, ModelPoint point, Integer tileId) {

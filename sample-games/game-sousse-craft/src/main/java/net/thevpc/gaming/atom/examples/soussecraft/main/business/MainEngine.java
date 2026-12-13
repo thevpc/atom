@@ -11,6 +11,7 @@ import net.thevpc.gaming.atom.extension.strategy.StrategySceneExtension;
 import net.thevpc.gaming.atom.model.DefaultSceneEngineModel;
 import net.thevpc.gaming.atom.model.ModelPoint;
 import net.thevpc.gaming.atom.examples.soussecraft.main.model.GamePhase;
+import net.thevpc.gaming.atom.examples.soussecraft.main.model.WorldMap;
 import net.thevpc.gaming.atom.examples.soussecraft.main.model.resources.Minerals;
 import net.thevpc.gaming.atom.examples.soussecraft.main.model.resources.Woods;
 
@@ -21,7 +22,7 @@ import net.thevpc.gaming.atom.examples.soussecraft.main.model.resources.Woods;
 public abstract class MainEngine extends DefaultSceneEngine {
 
     public MainEngine() {
-        setModel(new DefaultSceneEngineModel("/net/thevpc/gaming/atom/examples/soussecraft/MyBackground.map"));
+        setModel(WorldMap.load());
         installExtension(new FogOfWarSceneEngineExtension(50));
         installExtension(new HeatMapSceneExtension());
         StrategySceneExtension strategyExtension = new StrategySceneExtension();

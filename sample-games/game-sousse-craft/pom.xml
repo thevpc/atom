@@ -14,6 +14,7 @@
     </properties>
     <dependencies>
         <dependency><groupId>net.thevpc.gaming</groupId><artifactId>atom-game-engine</artifactId><version>1.5.4.2</version></dependency>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.7.2</version><scope>test</scope></dependency>
     </dependencies>
     <build>
         <plugins>

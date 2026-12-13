@@ -31,6 +31,10 @@ public class ResizableImage {
     }
 
     public Image getImage(int gw, int gh) {
+        // A zero size requests the original image (used by dashboard icons).
+        if (gw <= 0 || gh <= 0) {
+            return baseImage;
+        }
         if (cachedImageWidth < 0 || cachedImageHeight < 0 || cachedImageWidth != gw || cachedImageHeight != gh) {
 //            System.out.println("Rescale "+name+"(" + cachedImageWidth + "," + cachedImageHeight + ") => (" + gw + "," + gh + ")");
             cachedImageWidth = gw;
