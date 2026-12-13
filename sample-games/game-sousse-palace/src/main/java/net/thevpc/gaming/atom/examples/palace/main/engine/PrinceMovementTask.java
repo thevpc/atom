@@ -60,7 +60,8 @@ public class PrinceMovementTask implements MotionSpriteMainTask {
             if (!overlapsX) continue;
             double centerX = nextX + w / 2;
             boolean centerOverWall = centerX > wall.getMinX() + EPS
-                    && centerX < wall.getMaxX() - EPS;
+                    && centerX < wall.getMaxX() - EPS
+                    || isJoinedTileSeam(engine, prince, wall, centerX);
             boolean nearRampJoin = !Double.isNaN(rampY)
                     && wall.getMinY() >= rampY - 0.25
                     && wall.getMinY() <= rampY + EPS;
@@ -71,18 +72,21 @@ public class PrinceMovementTask implements MotionSpriteMainTask {
             boolean entersBottom = vy < 0 && y >= wall.getMaxY() - EPS
                     && nextY < wall.getMaxY();
             if (!entersTop && !entersBottom) continue;
+            if (entersBottom) {
+                // A head hit always slides along the underside, including at
+                // a tile corner; it must not be resolved as a side wall.
+                nextY = Math.max(nextY, wall.getMaxY());
+                continue;
+            }
             if (centerOverWall) {
                 if (entersTop) {
                     nextY = Math.min(nextY, wall.getMinY() - h);
                     vy = 0;
                     supported = true;
-                } else {
-                    nextY = Math.max(nextY, wall.getMaxY());
-                    vy = 0;
                 }
             } else if (Math.abs(y + h - wall.getMinY()) <= 0.001
-                    && x + w / 2 > wall.getMinX() + EPS
-                    && x + w / 2 < wall.getMaxX() - EPS) {
+                    && x + w / 2 >= wall.getMinX() - EPS
+                    && x + w / 2 <= wall.getMaxX() + EPS) {
                 // Walking off an edge is allowed once the feet center leaves it.
                 continue;
             } else if (centerX <= wall.getMinX() + EPS) {
@@ -113,7 +117,6 @@ public class PrinceMovementTask implements MotionSpriteMainTask {
             } else if (vy < 0 && y >= stair.getLocation().getY() + stair.getHeight() - EPS
                     && nextY <= stair.getLocation().getY() + stair.getHeight() + EPS) {
                 nextY = stair.getLocation().getY() + stair.getHeight();
-                vy = 0;
             }
         }
         prince.setLocation(new ModelPoint(nextX, nextY, pos.getZ()));
@@ -134,7 +137,22 @@ public class PrinceMovementTask implements MotionSpriteMainTask {
         if (!Double.isNaN(rampY) && Math.abs(bottom - rampY) <= 0.04) return true;
         for (ModelBox wall : obstacles(engine, prince)) {
             if (Math.abs(bottom - wall.getMinY()) <= 0.001
-                    && centerX > wall.getMinX() + EPS && centerX < wall.getMaxX() - EPS) return true;
+                    && centerX >= wall.getMinX() - EPS
+                    && centerX <= wall.getMaxX() + EPS) return true;
+        }
+        return false;
+    }
+
+    private static boolean isJoinedTileSeam(SceneEngine engine, Prince prince,
+                                            ModelBox wall, double centerX) {
+        if (Math.abs(centerX - wall.getMinX()) > EPS
+                && Math.abs(centerX - wall.getMaxX()) > EPS) return false;
+        for (ModelBox neighbor : obstacles(engine, prince)) {
+            if (neighbor == wall || Math.abs(neighbor.getMinY() - wall.getMinY()) > EPS) continue;
+            if (Math.abs(centerX - wall.getMinX()) <= EPS
+                    && Math.abs(neighbor.getMaxX() - centerX) <= EPS) return true;
+            if (Math.abs(centerX - wall.getMaxX()) <= EPS
+                    && Math.abs(neighbor.getMinX() - centerX) <= EPS) return true;
         }
         return false;
     }
@@ -154,6 +172,12 @@ public class PrinceMovementTask implements MotionSpriteMainTask {
     }
 
     private boolean climb(SceneEngine engine, Prince prince) {
+        if (prince.getVerticalInput() == 0) {
+            prince.setLadderEntryBlocked(false);
+        } else if (!prince.isClimbing() && (Math.abs(prince.getVelocity().getY()) > EPS
+                || !isSupported(engine, prince))) {
+            prince.setLadderEntryBlocked(true);
+        }
         Ladder ladder = null;
         double center = prince.getLocation().getX() + prince.getWidth() / 2;
         for (Sprite sprite : engine.getSprites()) {
@@ -182,7 +206,11 @@ public class PrinceMovementTask implements MotionSpriteMainTask {
                 }
             }
         }
-        if (!prince.isClimbing() && prince.getVerticalInput() == 0) return false;
+        // A ladder is entered from a supported stance, not by touching it
+        // during a jump. Once climbing, Up/Down can continue to control it.
+        if (!prince.isClimbing() && (prince.getVerticalInput() == 0
+                || prince.isLadderEntryBlocked()
+                || !isSupported(engine, prince) || Math.abs(prince.getVelocity().getY()) > EPS)) return false;
         prince.setClimbing(true);
         double x = ladder.getLocation().getX() + (ladder.getWidth() - prince.getWidth()) / 2;
         double top = ladder.getLocation().getY() - prince.getHeight();

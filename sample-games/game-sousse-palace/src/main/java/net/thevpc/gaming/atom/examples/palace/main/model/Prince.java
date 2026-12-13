@@ -13,6 +13,7 @@ public class Prince extends DefaultSprite {
     private int horizontalInput;
     private int verticalInput;
     private boolean climbing;
+    private boolean ladderEntryBlocked;
     private double velocityX;
     private double velocityY;
 
@@ -29,6 +30,8 @@ public class Prince extends DefaultSprite {
     public int getVerticalInput() { return verticalInput; }
     public void setVerticalInput(int verticalInput) { this.verticalInput = verticalInput; }
     public boolean isClimbing() { return climbing; }
+    public boolean isLadderEntryBlocked() { return ladderEntryBlocked; }
+    public void setLadderEntryBlocked(boolean blocked) { this.ladderEntryBlocked = blocked; }
     public void setClimbing(boolean climbing) { this.climbing = climbing; }
     public int getHorizontalInput() { return horizontalInput; }
     public void setHorizontalInput(int horizontalInput) { this.horizontalInput = horizontalInput; }

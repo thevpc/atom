@@ -51,6 +51,57 @@ public class PalacePhysicsTest {
     }
 
     @Test
+    public void headHitSlidesAlongCeilingUntilJumpApex() {
+        MainEngine engine = new MainEngine();
+        Prince prince = engine.findSprite(Prince.class);
+        prince.setLocation(new ModelPoint(8, 13));
+        engine.jumpRight();
+        double previousX = prince.getLocation().getX();
+        for (int i = 0; i < 6; i++) {
+            frames(engine, prince, 1);
+            assertEquals(13, prince.getLocation().getY(), 0.001);
+            assertTrue(prince.getLocation().getX() > previousX);
+            assertTrue(prince.getVelocity().getY() < 0,
+                    "Ceiling contact canceled the remaining jump at frame " + i);
+            previousX = prince.getLocation().getX();
+        }
+        frames(engine, prince, 20);
+        assertEquals(13, prince.getLocation().getY(), 0.001);
+        assertTrue(prince.isGrounded());
+    }
+
+    @Test
+    public void ceilingCornerDoesNotPauseSidewaysJump() {
+        MainEngine engine = new MainEngine();
+        Prince prince = engine.findSprite(Prince.class);
+        prince.setLocation(new ModelPoint(7.15, 13));
+        engine.jumpRight();
+        double previousX = prince.getLocation().getX();
+        for (int i = 0; i < 12; i++) {
+            frames(engine, prince, 1);
+            assertTrue(prince.getLocation().getX() > previousX + 0.001,
+                    "Horizontal slide paused at ceiling corner on frame " + i);
+            previousX = prince.getLocation().getX();
+        }
+        assertTrue(prince.getLocation().getX() > 8.5);
+    }
+
+    @Test
+    public void jumpingAcrossLadderDoesNotStartClimbing() {
+        MainEngine engine = new MainEngine();
+        Prince prince = engine.findSprite(Prince.class);
+        prince.setLocation(new ModelPoint(10.5, 10));
+        engine.jumpRight();
+        engine.climb(-1);
+        for (int i = 0; i < 25; i++) {
+            frames(engine, prince, 1);
+            assertFalse(prince.isClimbing(), "Ladder captured a jumping Prince");
+        }
+        assertTrue(prince.getLocation().getX() > 11.5,
+                "Jump did not cross ladder: " + prince.getLocation());
+    }
+
+    @Test
     public void borderStopsHorizontalMotionButAllowsVerticalMotion() {
         MainEngine engine = new MainEngine();
         Prince prince = engine.findSprite(Prince.class);
@@ -228,7 +279,7 @@ public class PalacePhysicsTest {
         prince.setVelocity(ModelVector.newCartesien(0, -0.35));
         frames(engine, prince, 1);
         assertEquals(13, prince.getLocation().getY(), 0.001);
-        assertEquals(0, prince.getVelocity().getY(), 0.001);
+        assertTrue(prince.getVelocity().getY() < 0);
     }
 
     @Test
