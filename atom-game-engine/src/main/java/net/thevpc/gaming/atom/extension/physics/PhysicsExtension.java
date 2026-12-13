@@ -81,7 +81,7 @@ public class PhysicsExtension extends DefaultSceneEngineExtension
         ModelVector velocity = sprite.getVelocity();
         velocity = velocity.add(gravity);
 //        velocity=ModelVector.newCartesien(velocity.getX()*0.95, velocity.getY());
-        sprite.setVelocity(velocity.add(gravity));
+        sprite.setVelocity(velocity);
         //sprite.setLocation(sprite.getLocation().translate(gravity));
     }
 

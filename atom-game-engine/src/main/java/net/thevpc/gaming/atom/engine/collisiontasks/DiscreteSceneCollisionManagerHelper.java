@@ -202,47 +202,12 @@ public class DiscreteSceneCollisionManagerHelper {
         return collisions;
     }
 
-    private ModelPoint validatePos(ModelPoint p,double w,double h,double a,ModelDimension size){
-        if (p.getX() > size.getWidth() - w) {
-            return ( new ModelPoint(
-                    size.getWidth() - w,
-                    p.getY(),
-                    p.getZ()
-            ));
-        } else if (p.getX() < 0) {
-            return (new ModelPoint(
-                    0,
-                    p.getY(),
-                    p.getZ()
-            ));
-        }
-        if (p.getY() > size.getHeight() - h) {
-            return ( new ModelPoint(
-                    p.getX(),
-                    size.getHeight() - h,
-                    p.getZ()
-            ));
-        } else if (p.getY() < 0) {
-            return ( new ModelPoint(
-                    p.getX(),
-                    0,
-                    p.getZ()
-            ));
-        }
-        if (p.getZ() > size.getAltitude() - a) {
-            return (new ModelPoint(
-                    p.getX(),
-                    p.getY(),
-                    size.getAltitude() - a
-            ));
-        } else if (p.getY() < 0) {
-            return (new ModelPoint(
-                    p.getX(),
-                    p.getY(),
-                    0
-            ));
-        }
-        return p;
+    private ModelPoint validatePos(ModelPoint p, double w, double h, double a, ModelDimension size) {
+        return new ModelPoint(
+                Math.max(0, Math.min(p.getX(), size.getWidth() - w)),
+                Math.max(0, Math.min(p.getY(), size.getHeight() - h)),
+                Math.max(0, Math.min(p.getZ(), size.getAltitude() - a))
+        );
     }
 
     private CollisionSides minkowskiSum(Obstacle o1, Obstacle o2) {

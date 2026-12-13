@@ -119,8 +119,8 @@ public class DiscreteSceneCollisionManager implements SceneCollisionManager {
         //TODO should cache this
         motionlessObstacles.add(new Obstacle(ObstacleType.BORDER_NORTH, "SIDE_NORTH", CollisionSides.NORTH, new ModelBox(xUniverseMin, yUniverseMin, xUniverseWidth, yUniverse), null, false, false, true));
         motionlessObstacles.add(new Obstacle(ObstacleType.BORDER_SOUTH, "SIDE_SOUTH", CollisionSides.SOUTH, new ModelBox(xUniverseMin, size.getHeight(), xUniverseWidth, yUniverse), null, false, false, true));
-        motionlessObstacles.add(new Obstacle(ObstacleType.BORDER_EAST, "SIDE_EAST", CollisionSides.EAST, new ModelBox(xUniverseMin, yUniverseMin, xUniverse, yUniverseWidth), null, false, false, true));
-        motionlessObstacles.add(new Obstacle(ObstacleType.BORDER_WEST, "SIDE_WEST", CollisionSides.WEST, new ModelBox(size.getWidth(), yUniverseMin, xUniverse, yUniverseWidth), null, false, false, true));
+        motionlessObstacles.add(new Obstacle(ObstacleType.BORDER_WEST, "SIDE_WEST", CollisionSides.WEST, new ModelBox(xUniverseMin, yUniverseMin, xUniverse, yUniverseWidth), null, false, false, true));
+        motionlessObstacles.add(new Obstacle(ObstacleType.BORDER_EAST, "SIDE_EAST", CollisionSides.EAST, new ModelBox(size.getWidth(), yUniverseMin, xUniverse, yUniverseWidth), null, false, false, true));
         DiscreteSceneCollisionManagerHelper h=new DiscreteSceneCollisionManagerHelper(maxIterations,modelPrecision,engine.getModel().getSize());
         List<CollisionInfo> collisionInfos = h.evalCollisions(engine, motionObstacles, motionlessObstacles);
         for (CollisionInfo o : collisionInfos) {

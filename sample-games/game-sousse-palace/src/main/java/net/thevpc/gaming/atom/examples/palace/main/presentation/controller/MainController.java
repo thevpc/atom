@@ -4,8 +4,6 @@
  */
 package net.thevpc.gaming.atom.examples.palace.main.presentation.controller;
 
-import java.awt.event.KeyEvent;
-
 import net.thevpc.gaming.atom.presentation.KeyCode;
 import net.thevpc.gaming.atom.presentation.SceneController;
 import net.thevpc.gaming.atom.presentation.SceneKeyEvent;
@@ -16,6 +14,8 @@ import net.thevpc.gaming.atom.examples.palace.main.engine.MainEngine;
  * @author Taha Ben Salah (taha.bensalah@gmail.com)
  */
 public class MainController implements SceneController {
+
+    private boolean jumpWasDown;
 
     public MainController() {
     }
@@ -34,6 +34,8 @@ public class MainController implements SceneController {
         boolean left = false;
         boolean right = false;
         boolean jump = false;
+        boolean up = false;
+        boolean down = false;
         for (KeyCode kc : e.getKeyCodes()) {
             switch (kc) {
                 case LEFT: {
@@ -44,24 +46,31 @@ public class MainController implements SceneController {
                     right = true;
                     break;
                 }
+                case UP: { up = true; break; }
+                case DOWN: { down = true; break; }
                 case SPACE: {
                     jump = true;
                     break;
                 }
             }
         }
-        if (left && jump) {
+        scene.climb(up ? -1 : down ? 1 : 0);
+        boolean jumpPressed = jump && !jumpWasDown;
+        jumpWasDown = jump;
+        if ((up || down) && !jumpPressed) {
+            scene.hold();
+        } else if (left && jumpPressed) {
             scene.jumpLeft();
-        }else if (right && jump) {
+        }else if (right && jumpPressed) {
             scene.jumpRight();
         } else if (left) {
             scene.moveLeft();
         } else if (right) {
             scene.moveRight();
-        } else if(jump){
+        } else if(jumpPressed){
             scene.jumpUp();
         }else{
-//            scene.hold();
+            scene.hold();
         }
     }
 

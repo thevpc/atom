@@ -4,12 +4,11 @@
  */
 package net.thevpc.gaming.atom.examples.palace.main.engine;
 
-import net.thevpc.gaming.atom.engine.SpriteMainTask;
-import net.thevpc.gaming.atom.engine.maintasks.MoveSpriteMainTask;
-import net.thevpc.gaming.atom.examples.palace.main.model.Brick;
+import net.thevpc.gaming.atom.examples.palace.main.model.Jar;
+import net.thevpc.gaming.atom.examples.palace.main.model.Stair;
+import net.thevpc.gaming.atom.examples.palace.main.model.Ladder;
 import net.thevpc.gaming.atom.annotations.AtomSceneEngine;
 import net.thevpc.gaming.atom.engine.DefaultSceneEngine;
-import net.thevpc.gaming.atom.extension.physics.PhysicsExtension;
 import net.thevpc.gaming.atom.model.*;
 import net.thevpc.gaming.atom.examples.palace.main.model.Prince;
 
@@ -22,85 +21,75 @@ import net.thevpc.gaming.atom.examples.palace.main.model.Prince;
 @AtomSceneEngine(id = "main",fps = 25)
 public final class MainEngine extends DefaultSceneEngine {
 
+    private static final CellDef PLATFORM = new CellDef(4, Tile.WALL_BOX, null);
+
     public MainEngine() {
         setModel(new DefaultSceneEngineModel(16, 16));
-        setRowWall(0, 13, 6);
-        setRowWall(6, 12, 6);
+        setRowWall(0, 15, 16);
+        setRowWall(0, 13, 5);
+        setRowWall(8, 12, 8);
+        setRowWall(10, 8, 6);
         Player player = addPlayer();
         addSprite(new Prince()
                 .setPlayerId(player.getId())
-                .setLocation(new ModelPoint(8, 8))
-                .setMainTask(new MoveSpriteMainTask())
-                .setCollisionTask(new PrinceCollisionTask())
-        )
-        ;
-        addSprite(new Brick()
-                .setLocation(new ModelPoint(6, 14)));
+                .setLocation(new ModelPoint(2, 11))
+                .setMainTask(new PrinceMovementTask())
+        );
+        addSprite(new Jar()
+                .setLocation(new ModelPoint(4.5, 12.2))
+                .setMainTask(new JarMovementTask()));
+        addSprite(new Stair().setLocation(new ModelPoint(5, 12)));
+        addSprite(new Ladder().setLocation(new ModelPoint(12, 8)));
         hold();
-        installExtension(new PhysicsExtension(0.02));
-//        installExtension(new GravityExtension(0.02));
     }
 
     public void jumpUp() {
-        System.out.println("jumpUp");
-        Prince prince = findSprite(Prince.class);
-        if (prince == null) {
-            return;
-        }
-        prince.setVelocity(ModelVector.newAngular(Prince.JUMP_SPEED, KeyDirection.UP));
+        jump();
     }
 
     public void jumpLeft() {
-        System.out.println("jumpLeft " + ModelVector.newAngular(10, -3 * Math.PI / 4).getDirection());
-        Prince prince = findSprite(Prince.class);
-        if (prince == null) {
-            return;
-        }
-        prince.setVelocity(ModelVector.newAngular(Prince.JUMP_SPEED, KeyDirection.UP_LEFT));
+        moveLeft();
+        jump();
     }
 
     public void jumpRight() {
-        System.out.println("jumpRight");
+        moveRight();
+        jump();
+    }
+
+    public void climb(int direction) {
         Prince prince = findSprite(Prince.class);
-        if (prince == null) {
-            return;
-        }
-        SpriteMainTask old = getSpriteMainTask(prince);
-        prince.setVelocity(ModelVector.newAngular(Prince.JUMP_SPEED, KeyDirection.UP_RIGHT));
-//        prince.setVelocity(ModelVector.newAngular(2,Direction.NORTH_EAST));
+        if (prince != null) prince.setVerticalInput(direction);
     }
 
     public void hold() {
         Prince prince = findSprite(Prince.class);
-        if (prince == null) {
-            return;
-        }
-        prince.setVelocity(ModelVector.newAngular(0, KeyDirection.UP));
+        if (prince != null) prince.setHorizontalInput(0);
     }
 
     public void moveLeft() {
         Prince prince = findSprite(Prince.class);
-        if (prince == null) {
-            return;
+        if (prince != null) {
+            prince.setHorizontalInput(-1);
+            prince.setFacingLeft(true);
         }
-        SpriteMainTask old = getSpriteMainTask(prince);
-//        if (!(old instanceof DefaultMoveTask)) {
-//            prince.setTask(new DefaultMoveTask());
-//        }
-        prince.setVelocity(ModelVector.newAngular(Prince.MOVE_SPEED, KeyDirection.LEFT));
     }
 
     public void moveRight() {
         Prince prince = findSprite(Prince.class);
-        if (prince == null) {
-            return;
+        if (prince != null) {
+            prince.setHorizontalInput(1);
+            prince.setFacingLeft(false);
         }
-        SpriteMainTask old = getSpriteMainTask(prince);
-        prince.setVelocity(ModelVector.newAngular(Prince.MOVE_SPEED, KeyDirection.RIGHT));
-//        if (!(old instanceof DefaultMoveTask)) {
-//            prince.setTask(new DefaultMoveTask());
-//        }
-//        prince.face(Direction.RIGHT);
+    }
+
+    private void jump() {
+        Prince prince = findSprite(Prince.class);
+        if (prince != null && !prince.isClimbing() && prince.getVelocity().getY() >= 0
+                && PrinceMovementTask.isSupported(this, prince)) {
+            prince.setGrounded(false);
+            prince.setVelocity(ModelVector.newCartesien(prince.getVelocity().getX(), -Prince.JUMP_SPEED));
+        }
     }
 
     private void setRowWall(int col, int row, int columnsCount) {
@@ -111,6 +100,7 @@ public final class MainEngine extends DefaultSceneEngine {
     }
 
     private void setWall(Tile t) {
+        ((DefaultSceneEngineModel) getModel()).setCellDef(PLATFORM, t.getColumn(), t.getRow());
         t.setWalls(Tile.WALL_BOX);
         t.setKind(4);
     }

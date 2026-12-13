@@ -5,7 +5,6 @@
 package net.thevpc.gaming.atom.examples.palace.main.presentation.view;
 
 import net.thevpc.gaming.atom.annotations.AtomScene;
-import net.thevpc.gaming.atom.debug.DebugLayer;
 import net.thevpc.gaming.atom.presentation.*;
 import net.thevpc.gaming.atom.examples.palace.main.presentation.controller.MainController;
 
@@ -38,7 +37,7 @@ public class MainScene extends DefaultScene {
         super(30, 30);
         setImageProducer(WALL_IMAGE_PRODUCER);
         addController(new MainController());
-        addLayer(new DebugLayer(true));
+        setTitle("Sousse Palace | Arrows: move / stairs / ladder   Space: jump   Push jars by walking into them");
         getCamera().followSprite(()->getSceneEngine().findSpriteByKind("Prince"));
         addLifeCycleListener(new SceneLifeCycleListener() {
             @Override

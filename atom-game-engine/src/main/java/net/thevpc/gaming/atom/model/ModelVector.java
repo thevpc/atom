@@ -30,7 +30,7 @@ public class ModelVector {
     }
 
     public static ModelVector newCartesien(double x, double y, double z) {
-        return new ModelVector(x, y, 0);
+        return new ModelVector(x, y, z);
     }
 
     private ModelVector(double x, double y, double z) {
