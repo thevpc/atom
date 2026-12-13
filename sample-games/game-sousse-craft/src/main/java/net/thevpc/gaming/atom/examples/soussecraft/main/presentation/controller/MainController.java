@@ -33,8 +33,18 @@ public class MainController implements SceneController {
     private Point dragEnd;
     private boolean dragging;
     private boolean suppressClick;
+    private net.thevpc.gaming.atom.model.ModelPoint hoverPoint;
 
     public MainController() {
+    }
+
+    public net.thevpc.gaming.atom.model.ModelPoint getHoverPoint() {
+        return hoverPoint;
+    }
+
+    @Override
+    public void mouseMoved(SceneMouseEvent e) {
+        hoverPoint = e.getViewY() < CraftHudLayer.top(e.getScene()) ? e.getPoint() : null;
     }
 
     public Rectangle getSelectionRectangle() {
@@ -46,6 +56,7 @@ public class MainController implements SceneController {
     @Override
     public void mousePressed(SceneMouseEvent e) {
         suppressClick = false;
+        hoverPoint = e.getViewY() < CraftHudLayer.top(e.getScene()) ? e.getPoint() : null;
         if (e.isLeftMouseButton() && e.getViewY() < CraftHudLayer.top(e.getScene())) {
             dragStart = new Point(e.getViewX(), e.getViewY());
             dragEnd = dragStart;
@@ -169,7 +180,7 @@ public class MainController implements SceneController {
             Object object = e.getObject();
             if (e.isLeftMouseButton() && mainScene instanceof MainEngineServer
                     && ((MainEngineServer) mainScene).isPlacingCommandCenter(e.getPlayerId())) {
-                mainScene.selectTile(e.getPlayerId(), e.getPoint(), -1);
+                ((MainEngineServer) mainScene).placeCommandCenter(e.getPlayerId(), e.getPoint());
                 return;
             }
             if (object == null) object = e.getScene().findTile(e.getPoint());

@@ -14,6 +14,8 @@ import net.thevpc.gaming.atom.extension.strategy.players.StrategyGamePlayer;
 import net.thevpc.gaming.atom.extension.strategy.resources.Resource;
 import net.thevpc.gaming.atom.extension.strategy.tasks.GatherResourceSpriteMainTask;
 import net.thevpc.gaming.atom.model.ModelPoint;
+import net.thevpc.gaming.atom.model.Tile;
+import net.thevpc.gaming.atom.model.animations.Animation;
 import net.thevpc.gaming.atom.model.Player;
 import net.thevpc.gaming.atom.model.Sprite;
 import net.thevpc.gaming.atom.model.SpriteSelection;
@@ -200,16 +202,73 @@ public class MainEngineServer extends MainEngine {
         if (!networked) startGame();
     }
 
-    public void selectTile(int playerId, ModelPoint point, int idTile) {
-        SpriteSelection selection = getModel().getPlayer(playerId).getSelection();
-        boolean building = false;
-        for (Sprite sprite : selection.getSelectedSprites()) {
-            if (sprite instanceof Worker && sprite.getMainTask() instanceof BuildMainTask) {
-                ((BuildMainTask) sprite.getMainTask()).setLocation(point);
-                building = true;
+    public static final class CommandCenterPlacement {
+        public final int x;
+        public final int y;
+        public final boolean[][] blocked = new boolean[4][8];
+        public boolean valid;
+
+        private CommandCenterPlacement(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        public ModelPoint getLocation() {
+            return new ModelPoint(x, y);
+        }
+    }
+
+    public CommandCenterPlacement commandCenterPlacement(ModelPoint pointer) {
+        int x = (int) Math.floor(pointer.getX()) - 4;
+        int y = (int) Math.floor(pointer.getY()) - 2;
+        CommandCenterPlacement placement = new CommandCenterPlacement(x, y);
+        boolean valid = true;
+        for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 8; col++) {
+                int cx = x + col;
+                int cy = y + row;
+                Tile tile = getModel().findTile(new ModelPoint(cx + 0.5, cy + 0.5));
+                boolean blocked = tile == null || tile.getWalls() != Tile.NO_WALLS;
+                if (!blocked) {
+                    for (Sprite sprite : getSprites()) {
+                        if (sprite instanceof Animation) continue;
+                        double sx = sprite.getLocation().getX();
+                        double sy = sprite.getLocation().getY();
+                        if (sx < cx + 1 && sx + sprite.getWidth() > cx
+                                && sy < cy + 1 && sy + sprite.getHeight() > cy) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                }
+                placement.blocked[row][col] = blocked;
+                valid &= !blocked;
             }
         }
-        if (!building) selection.clear();
+        placement.valid = valid;
+        return placement;
+    }
+
+    public boolean placeCommandCenter(int playerId, ModelPoint pointer) {
+        if (!isPlacingCommandCenter(playerId)) return false;
+        CommandCenterPlacement placement = commandCenterPlacement(pointer);
+        if (!placement.valid) return false;
+        for (Sprite sprite : getPlayer(playerId).getSelection().getSelectedSprites()) {
+            if (sprite instanceof Worker && sprite.getMainTask() instanceof BuildMainTask
+                    && !((BuildMainTask) sprite.getMainTask()).canBuild()) {
+                ((BuildMainTask) sprite.getMainTask()).setLocation(placement.getLocation());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void selectTile(int playerId, ModelPoint point, int idTile) {
+        if (isPlacingCommandCenter(playerId)) {
+            placeCommandCenter(playerId, point);
+        } else {
+            getModel().getPlayer(playerId).getSelection().clear();
+        }
     }
 
     public boolean isPlacingCommandCenter(int playerId) {

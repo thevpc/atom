@@ -9,6 +9,26 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class WorldMapTest {
+    private net.thevpc.gaming.atom.model.ModelPoint clearBuildPointer(
+            MainEngineLocal engine, net.thevpc.gaming.atom.presentation.DefaultScene scene,
+            net.thevpc.gaming.atom.model.Sprite worker) {
+        net.thevpc.gaming.atom.model.ModelPoint best = null;
+        double distance = Double.POSITIVE_INFINITY;
+        for (int y = 5; y < 70; y++) for (int x = 5; x < 70; x++) {
+            net.thevpc.gaming.atom.model.ModelPoint point = new net.thevpc.gaming.atom.model.ModelPoint(x, y);
+            if (!engine.commandCenterPlacement(point).valid) continue;
+            net.thevpc.gaming.atom.model.ViewBox screen = scene.getLayoutBox(
+                    new net.thevpc.gaming.atom.examples.soussecraft.main.model.etc.GotoLocationIndicator(1, point));
+            if (screen.getCenterX() < 20 || screen.getCenterX() > scene.getCamera().getViewPort().getWidth() - 20
+                    || screen.getCenterY() < 20 || screen.getCenterY() >
+                    net.thevpc.gaming.atom.examples.soussecraft.main.presentation.view.layers.CraftHudLayer.top(scene) - 20) continue;
+            double d = worker.getLocation().distance(engine.commandCenterPlacement(point).getLocation());
+            if (d < distance) { best = point; distance = d; }
+        }
+        assertNotNull(best, "The visible map must contain a buildable command-center site");
+        return best;
+    }
+
     @Test
     public void namedTerrainMapHasExpectedDimensionsAndCollisions() {
         DefaultSceneEngineModel map = WorldMap.load();
@@ -155,12 +175,12 @@ public class WorldMapTest {
                 scene, null, 1, 0, 0, net.thevpc.gaming.atom.presentation.KeyCode.C, 'c', 0));
         assertTrue(worker.getMainTask() instanceof
                 net.thevpc.gaming.atom.examples.soussecraft.main.business.tasks.BuildCommandCenterMainTask);
-        net.thevpc.gaming.atom.model.Tile tile = scene.findTile(worker.getLocation());
+        net.thevpc.gaming.atom.model.ModelPoint site = clearBuildPointer(local, scene, worker);
         net.thevpc.gaming.atom.presentation.SceneMouseEvent place = new net.thevpc.gaming.atom.presentation.SceneMouseEvent(
-                scene, 1, 0, 0, worker.getLocation().getX(), worker.getLocation().getY(),
-                0, 0, 1, false, java.awt.event.MouseEvent.BUTTON1, null, tile);
+                scene, 1, 0, 0, site.getX(), site.getY(),
+                0, 0, 1, false, java.awt.event.MouseEvent.BUTTON1, null, scene.findTile(site));
         controls.mouseClicked(place);
-        assertEquals(worker.getLocation(),
+        assertEquals(local.commandCenterPlacement(site).getLocation(),
                 ((net.thevpc.gaming.atom.examples.soussecraft.main.business.tasks.BuildMainTask) worker.getMainTask()).getLocation());
         for (int i = 0; i < 105 && worker.getMainTask() != null; i++) {
             worker.getMainTask().nextFrame(local, worker);
@@ -436,10 +456,14 @@ public class WorldMapTest {
                 "Worker must move to the right-clicked screen position");
         local.buildCommandCenter(1);
         assertTrue(local.isPlacingCommandCenter(1));
+        net.thevpc.gaming.atom.model.ModelPoint site = clearBuildPointer(local, scene, worker);
+        net.thevpc.gaming.atom.model.ViewBox buildScreen = scene.getLayoutBox(
+                new net.thevpc.gaming.atom.examples.soussecraft.main.model.etc.GotoLocationIndicator(1, site));
+        int bx = (int) buildScreen.getCenterX(), by = (int) buildScreen.getCenterY();
         component.dispatchEvent(new java.awt.event.MouseEvent(component, java.awt.event.MouseEvent.MOUSE_PRESSED,
-                8, java.awt.event.InputEvent.BUTTON1_DOWN_MASK, x, y, 1, false, java.awt.event.MouseEvent.BUTTON1));
+                8, java.awt.event.InputEvent.BUTTON1_DOWN_MASK, bx, by, 1, false, java.awt.event.MouseEvent.BUTTON1));
         component.dispatchEvent(new java.awt.event.MouseEvent(component, java.awt.event.MouseEvent.MOUSE_CLICKED,
-                9, 0, x, y, 1, false, java.awt.event.MouseEvent.BUTTON1));
+                9, 0, bx, by, 1, false, java.awt.event.MouseEvent.BUTTON1));
         flush.invoke(local);
         assertFalse(local.isPlacingCommandCenter(1));
         for (int frame = 0; frame < 105 && worker.getMainTask() != null; frame++) {
@@ -478,6 +502,31 @@ public class WorldMapTest {
             assertTrue(event.getPoint().distance(expected) < 2,
                     "Terrain click was mapped to a different tile at " + expected);
         }
+    }
+
+    @Test
+    public void commandCenterPreviewAndPlacementShareBlockedCells() throws Exception {
+        net.thevpc.gaming.atom.presentation.Game game = net.thevpc.gaming.atom.Atom.createGame();
+        MainEngineLocal local = (MainEngineLocal) game.getGameEngine().getSceneEngine("mainLocal");
+        java.lang.reflect.Method activate = net.thevpc.gaming.atom.examples.soussecraft.main.business.MainEngineServer.class.getDeclaredMethod("sceneActivated");
+        activate.setAccessible(true);
+        activate.invoke(local);
+        net.thevpc.gaming.atom.presentation.DefaultScene scene =
+                (net.thevpc.gaming.atom.presentation.DefaultScene) game.getScene("mainLocal");
+        net.thevpc.gaming.atom.model.Sprite worker = local.findSprite(
+                net.thevpc.gaming.atom.examples.soussecraft.main.model.units.Worker.class);
+        local.selectSprite(1, worker.getLocation(), worker.getId(), false);
+        local.buildCommandCenter(1);
+        net.thevpc.gaming.atom.model.ModelPoint occupied = worker.getLocation();
+        MainEngineLocal.CommandCenterPlacement blocked = local.commandCenterPlacement(occupied);
+        assertFalse(blocked.valid);
+        assertTrue(blocked.blocked[2][4], "Worker tile must be shown red");
+        assertFalse(local.placeCommandCenter(1, occupied));
+        assertTrue(local.isPlacingCommandCenter(1), "Invalid click must keep placement mode active");
+        net.thevpc.gaming.atom.model.ModelPoint clear = clearBuildPointer(local, scene, worker);
+        assertTrue(local.commandCenterPlacement(clear).valid);
+        assertTrue(local.placeCommandCenter(1, clear));
+        assertFalse(local.isPlacingCommandCenter(1));
     }
 
 }
